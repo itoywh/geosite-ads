@@ -191,8 +191,8 @@ jobs:
           cp ./community/data/category-ads-awavenue category-ads-awavenue
           # category-ads-all 大合集 = 官方 category-ads-official（v2fly 官方 include 索引，构建期展开）∪ AW 子集（2026-09-02 用户拍板：
           # 广告规则仅保留官方 + AW 两个来源，其余 EasyList/AdGuard/PeterLowe/DanPollock 等一律移除，避免激进全量误杀正常功能）。
-          # 官方索引 35 行 include 指令经构建器展开后即 v2fly 官方 category-ads-all 全量（与 v2fly 官方发布版逐条等价）；
-          # AW 官方 Geosite 条目（当前 903 条：885 full + 14 裸域 + 4 keyword）原样混排，类型前缀由构建器解析。两者取并集去重。
+          # 官方 data/category-ads-all 索引（当前 12 条 include + 21 条直写，共 38 行）经构建器展开后即 v2fly 官方 category-ads-all 全量（与 v2fly 官方发布版逐条等价）；
+          # AW 官方 Geosite 条目（当前 903 条：885 full + 14 裸域 + 4 keyword，随上游每日更新）原样混排，类型前缀由构建器解析。两者取并集去重。
           cat ./community/data/category-ads-official ./community/data/category-ads-awavenue | sort --ignore-case -u > ./community/data/category-ads-all
           cp ./community/data/category-ads-all category-ads-all.txt
 
@@ -213,7 +213,7 @@ jobs:
         # 解析刚构建的 geosite.dat，把官方/AW/all 广告条数统计写进 Release 正文。
         # 脚本在 master 分支 .github/geosite_stats.py；工作区 checkout 的是 hidden 分支，故用 raw URL 拉当前 commit 版本。
         run: |
-          curl -sSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/geosite_stats.py" -o geosite_stats.py
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/geosite_stats.py" -o geosite_stats.py
           python3 geosite_stats.py ./publish/geosite.dat > release_body.md
           {
             echo "RELEASE_BODY<<BODY_EOF"
