@@ -47,11 +47,11 @@
 - **可添加自定义直连和代理域名**：由于上游域名列表更新缓慢或缺失某些域名，所以引入**需要添加的域名**列表。[`hidden 分支`](https://github.com/elysias123/v2ray-rules-dat/tree/hidden)里的 `direct.txt`、`proxy.txt` 分别存放自定义的需要添加的直连、代理域名，最终分别加入到 `geosite:cn`、`geosite:geolocation-!cn` 类别中（`reject.txt` 自定义广告通道已随 2026-09-02 广告源精简一并移除，如需可再加回）
 - **可移除自定义直连和代理域名**：由于上游域名列表存在需要被移除的域名，所以引入**需要移除的域名**列表。[`hidden 分支`](https://github.com/elysias123/v2ray-rules-dat/tree/hidden)里的 `direct-need-to-remove.txt`、`proxy-need-to-remove.txt` 分别存放自定义的需要从 `direct-list`（直连域名列表）、`proxy-list`（代理域名列表）移除的域名
 
-### 广告分类（`category-ads-*`）是如何加工的
+### 广告分类（`category-ads-*`）是如何集成的
 
-广告规则仅保留**两个来源**，经统一流水线生成三个分类。每次构建后，Release 正文会附上当前各分类的条数统计。
+广告规则仅保留**两个来源**，只做外部拉取与并集集成（不转换、不加工），生成三个分类。每次构建后，Release 正文会附上当前各分类的条数统计。
 
-**加工流水线（官方源快照 → AWAvenue 官方 Geosite 直取 → 并集去重）**
+**集成流水线（官方源快照 → AWAvenue 官方 Geosite 直取 → 并集）**
 
 1. **官方源快照为 `category-ads-official`**：构建一开始，先把 v2fly 官方 `data/category-ads-all`（含 12 条 `include:` 指令的索引文件，共 38 行）原样 `cp` 成独立分类。构建器在编译期将其**展开**为 v2fly 官方全量（与 v2fly 官方发布版 dlc.dat 逐条一致）。
 2. **`category-ads-awavenue` 直接采用官方成品，不做转换**：下载 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 官方发布的 [`Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt`](https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt)，**原样落盘**（2026-12-26 用户拍板）：
