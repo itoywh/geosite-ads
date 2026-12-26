@@ -35,7 +35,7 @@
   - 基于 [@gfwlist/gfwlist](https://github.com/gfwlist/gfwlist) 数据，通过仓库 [@cokebar/gfwlist2dnsmasq](https://github.com/cokebar/gfwlist2dnsmasq) 生成
   - 加入到 `geosite:gfw` 类别中，供习惯于 PAC 模式并希望使用 [GFWList](https://github.com/gfwlist/gfwlist) 的用户使用
   - 同时加入到 `geosite:geolocation-!cn` 类别中
-- **加入 AWAvenue-Ads-Rule 广告域名**：通过 [@TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 获取并加入到 `geosite:category-ads-all` 和 `geosite:category-ads-awavenue` 类别中（口径为广告+隐私，剔除 unwelcome 功能域名）
+- **加入 AWAvenue-Ads-Rule 广告域名**：直接采用 [@TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 官方 Geosite 成品（`Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt` 原样集成、不做转换），加入到 `geosite:category-ads-all` 和 `geosite:category-ads-awavenue` 类别中（口径为广告+隐私，剔除 unwelcome 功能域名）
 - **新增 `geosite:category-ads-official` 独立分类**：将**原版官方** `category-ads-all`（即 [@v2fly/domain-list-community/data/category-ads-all](https://github.com/v2fly/domain-list-community/tree/master/data)，构建期展开 include 索引）单独抽取成一个命名分类。它是大合集 `geosite:category-ads-all` 的一个**子集**，适合只想用官方原版广告规则、不要额外新源的用户。
 - **`geosite:category-ads-all` 大合集 = `category-ads-official` ∪ `category-ads-awavenue`**：广告规则仅保留官方 + AWAvenue 两个来源，其余 EasyList / AdGuard DNS Filter / Peter Lowe / Dan Pollock 等激进全量源一律移除（2026-09-02 用户拍板，避免误杀正常功能）。
 - **加入 Windows 操作系统相关的系统升级和隐私跟踪域名**：
@@ -51,22 +51,21 @@
 
 广告规则仅保留**两个来源**，经统一流水线生成三个分类。每次构建后，Release 正文会附上当前各分类的条数统计。
 
-**加工流水线（官方源快照 → AWAvenueAdsRule 自转 → 并集去重）**
+**加工流水线（官方源快照 → AWAvenue 官方 Geosite 直取 → 并集去重）**
 
-1. **官方源快照为 `category-ads-official`**：构建一开始，先把 v2fly 官方 `data/category-ads-all`（35 行 `include` 指令的索引文件）原样 `cp` 成独立分类。构建器在编译期将其**展开**为 v2fly 官方全量（911 条：748 domain + 162 full，与 v2fly 官方发布版 dlc.dat 逐条一致）。
-2. **AWAvenueAdsRule 子集自转为 `category-ads-awavenue`**：从 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 的 `build/rule/` 源文件（domain / privacy / suffix / keyword）拉取后自行清洗转换，**不再直接复用官方 Geosite**：
-   - `domain` + `privacy` + `suffix` 三类行合并，剥壳为裸域名（等价 AdGuard `\|\|domain^` 的后缀匹配语义）；
-   - `keyword` 行加 `keyword:` 前缀补回（官方 Geosite 构建会丢弃 keyword 行，故手动补 5 条）；
-   - `ip`/`ip6`/`regex` 等 geosite 格式不支持的行，与官方行为一致正常丢弃。
+1. **官方源快照为 `category-ads-official`**：构建一开始，先把 v2fly 官方 `data/category-ads-all`（35 行 `include` 指令的索引文件）原样 `cp` 成独立分类。构建器在编译期将其**展开**为 v2fly 官方全量（与 v2fly 官方发布版 dlc.dat 逐条一致）。
+2. **`category-ads-awavenue` 直接采用官方成品，不做转换**：下载 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 官方发布的 [`Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt`](https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt)，**原样落盘**（2026-12-26 用户拍板）：
+   - 文件自带的 `full:` / 裸域 / `keyword:` 类型前缀原样保留，构建器直接解析，不再从 `build/rule/` 拉源文件拼接、不再剥掉 `full:` 前缀；
+   - 上游每日自动更新，条数随之变化（当前 903 条：885 `full:` + 14 裸域 + 4 `keyword:`）；
+   - 变体切换：改工作流 `AWAVENUE_GEOSITE_URL` 一行为 `Filters/AWAvenue-Ads-Rule-Geosite-Only.Ads.txt` / `No.Privacy` / `Geosite.txt` 即可。
 3. **并集生成 `category-ads-all`**：`category-ads-official` ∪ `category-ads-awavenue` 后 `sort -u` 去重即得大合集。最终条数**不是**两者简单相加——重叠域名会被 trie 父域覆盖吸收（对后缀匹配语义无损）。
 
 **遵循的原则（宁少拦，不误伤）**
 
 - **只用官方 + AWAvenueAdsRule 两源**：EasyList（52k）/ AdGuard DNS Filter（178k）/ Peter Lowe / Dan Pollock 等激进全量源一律不引入。它们会把正常功能域名（下载站、CDN、统计前缀等）整段误拦，拦错代价远高于漏拦。
-- **AWAvenueAdsRule 口径 = 广告 + 隐私，剔除 `unwelcome`**：只取 `rule/`（广告）+ `privacy/`（隐私跟踪）两个子目录，**不取** `unwelcome/` 下的 P2P/推送/升级/HTTPDNS/STUN 等功能性域名，避免把正常功能域名当广告杀掉。与官方 `Filters/AWAvenue-Ads-Rule-Adguard-No.Unwelcome.txt` 逐条等价。
-- **裸域名后缀语义（含子域）**：AWAvenueAdsRule 子集输出裸域名（非 `full:`），dae / v2ray 等按**后缀匹配**，等价 AdGuard 的 `\|\|domain^`（该域及全部子域），与 9/1 前的 `full:` 前缀相比不漏子域。
-- **`full:` 仅官方保留**：官方源里的 162 条 `full:` 精确域名原样保留（它们是官方口径，本就该精确匹配）。
-- **keyword 保底**：AWAvenueAdsRule 的 keyword 规则补回而非丢弃——有些广告不以独立域名出现（如 URL 特征），keyword 是唯一拦截手段。
+- **AWAvenue 口径 = 广告 + 隐私，剔除 `unwelcome`**：官方 `No.Unwelcome` 变体 = `rule/`（广告）+ `privacy/`（隐私跟踪），**不含** `unwelcome/` 下的 P2P/推送/升级/HTTPDNS/STUN 等功能性域名，避免把正常功能域名当广告杀掉。
+- **类型原样保留（不转换）**：官方 Geosite 每行自带类型——`full:` 只匹配精确主机，裸域按后缀匹配（含全部子域），`keyword:` 做关键词匹配；构建时原样保留，不做「全转裸域」的扩宽，避免把只该精确匹配的主机扩成整族后缀（如 `www.applovin.com` 被误拦）。
+- **keyword 原样保留**：官方文件自带 4 条 `keyword:` 规则，不做丢弃或改写。
 
 ## 下载地址
 

@@ -118,7 +118,7 @@ def main():
         print()
         print("Notes:")
         print("- `category-ads-official`: upstream v2fly `category-ads-all` subset (raw include index, expanded at build time).")
-        print("- `category-ads-awavenue`: AWAvenueAdsRule subset (advertising + privacy scope).")
+        print("- `category-ads-awavenue`: official AWAvenue-Ads-Rule Geosite No.Unwelcome variant (ads + privacy, raw `full:` / bare / `keyword:` types, no conversion).")
         print("- `category-ads-all` = union of official + awavenue; count is not the sum of the two above because overlapping domains are absorbed.")
     return 0
 
