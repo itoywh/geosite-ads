@@ -68,9 +68,24 @@ def parse_geosite(data):
 
 
 def category_stats(domains):
-    cnt = Counter(t for _, t in domains)
-    plain = len({v for v, t in domains if t in (0, 2) and v})
-    return len(domains), plain, cnt.get(3, 0)
+    """Return (total, full, domain, keyword, regexp); columns always sum to total.
+
+    Wire types follow v2ray geosite Domain.Type: 3=Full, 2=RootDomain (suffix),
+    1=Regex, 0=Plain (keyword). Plain is the default value so protobuf omits
+    the type field entirely and parse_geosite yields None for those entries.
+    """
+    cnt = Counter()
+    for _, dtype in domains:
+        if dtype == 3:
+            cnt["full"] += 1
+        elif dtype == 2:
+            cnt["domain"] += 1
+        elif dtype == 1:
+            cnt["regexp"] += 1
+        else:
+            # 0 (Plain) or None (omitted default) -> keyword match
+            cnt["keyword"] += 1
+    return (len(domains), cnt["full"], cnt["domain"], cnt["keyword"], cnt["regexp"])
 
 
 def fmt_time():
@@ -99,27 +114,28 @@ def main():
         for code, short in SOURCES:
             doms = g.get(code)
             if doms is None:
-                rows.append((short, "MISSING", "-", "-"))
+                rows.append((f"category-ads-{short}", ("MISSING", "-", "-", "-", "-")))
                 continue
-            total, plain, full = category_stats(doms)
-            rows.append((short, total, plain, full))
+            rows.append((f"category-ads-{short}", category_stats(doms)))
         all_doms = g.get("CATEGORY-ADS-ALL")
         all_row = None
         if all_doms is not None:
             all_row = ("all (union)",) + category_stats(all_doms)
         print(f"## Ads rules in geosite.dat ({fmt_time()})")
         print()
-        print("| source | total | domain/suffix | full: |")
-        print("|---|---|---|---|")
-        for short, total, plain, full in rows:
-            print(f"| category-ads-{short} | {total} | {plain} | {full} |")
+        print("| source | total | full: | domain/suffix | keyword | regexp |")
+        print("|---|---|---|---|---|---|")
+        for name, (total, full, domain, keyword, regexp) in rows:
+            print(f"| {name} | {total} | {full} | {domain} | {keyword} | {regexp} |")
         if all_row:
-            print(f"| {all_row[0]} | {all_row[1]} | {all_row[2]} | {all_row[3]} |")
+            t, f, d, k, r = all_row[1:]
+            print(f"| {all_row[0]} | {t} | {f} | {d} | {k} | {r} |")
         print()
         print("Notes:")
-        print("- `category-ads-official`: upstream v2fly `category-ads-all` subset (raw include index, expanded at build time).")
+        print("- Columns: `full:` = exact host match; `domain/suffix` = bare domain (host + all subdomains); `keyword` = plain substring match; `regexp` = regular expression. `total` = sum of the four columns.")
+        print("- `category-ads-official`: upstream v2fly `category-ads-all` (raw include index, expanded at build time).")
         print("- `category-ads-awavenue`: official AWAvenue-Ads-Rule Geosite No.Unwelcome variant (ads + privacy, raw `full:` / bare / `keyword:` types, no conversion).")
-        print("- `category-ads-all` = union of official + awavenue; count is not the sum of the two above because overlapping domains are absorbed.")
+        print("- `category-ads-all` = raw-line union of official + awavenue after case-insensitive dedupe. Its total can differ from the sum above only when identical raw lines collapse; the same domain kept in different rule types/attributes remains as separate entries (suffix match dominates at match time).")
     return 0
 
 

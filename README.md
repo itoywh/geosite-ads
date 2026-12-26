@@ -53,12 +53,12 @@
 
 **加工流水线（官方源快照 → AWAvenue 官方 Geosite 直取 → 并集去重）**
 
-1. **官方源快照为 `category-ads-official`**：构建一开始，先把 v2fly 官方 `data/category-ads-all`（35 行 `include` 指令的索引文件）原样 `cp` 成独立分类。构建器在编译期将其**展开**为 v2fly 官方全量（与 v2fly 官方发布版 dlc.dat 逐条一致）。
+1. **官方源快照为 `category-ads-official`**：构建一开始，先把 v2fly 官方 `data/category-ads-all`（含 12 条 `include:` 指令的索引文件，共 38 行）原样 `cp` 成独立分类。构建器在编译期将其**展开**为 v2fly 官方全量（与 v2fly 官方发布版 dlc.dat 逐条一致）。
 2. **`category-ads-awavenue` 直接采用官方成品，不做转换**：下载 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 官方发布的 [`Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt`](https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Geosite-No.Unwelcome.txt)，**原样落盘**（2026-12-26 用户拍板）：
    - 文件自带的 `full:` / 裸域 / `keyword:` 类型前缀原样保留，构建器直接解析，不再从 `build/rule/` 拉源文件拼接、不再剥掉 `full:` 前缀；
    - 上游每日自动更新，条数随之变化（当前 903 条：885 `full:` + 14 裸域 + 4 `keyword:`）；
    - 变体切换：改工作流 `AWAVENUE_GEOSITE_URL` 一行为 `Filters/AWAvenue-Ads-Rule-Geosite-Only.Ads.txt` / `No.Privacy` / `Geosite.txt` 即可。
-3. **并集生成 `category-ads-all`**：`category-ads-official` ∪ `category-ads-awavenue` 后 `sort -u` 去重即得大合集。最终条数**不是**两者简单相加——重叠域名会被 trie 父域覆盖吸收（对后缀匹配语义无损）。
+3. **并集生成 `category-ads-all`**：`category-ads-official` ∪ `category-ads-awavenue` 按原始行做大小写不敏感去重（`sort -u`）。geosite.dat 按条目平铺存储、不做父子域折叠：只有**完全相同的原始行**会去重（917 + 903 − 1 = 1819）；同一域名以不同类型出现时（如官方裸域后缀 + AW `full:`）会各自保留，实际匹配时后缀规则生效。
 
 **遵循的原则（宁少拦，不误伤）**
 
