@@ -131,11 +131,11 @@ def main():
             t, f, d, k, r = all_row[1:]
             print(f"| {all_row[0]} | {t} | {f} | {d} | {k} | {r} |")
         print()
-        print("Notes:")
-        print("- Columns: `full:` = exact host match; `domain/suffix` = bare domain (host + all subdomains); `keyword` = plain substring match; `regexp` = regular expression. `total` = sum of the four columns.")
-        print("- `category-ads-official`: upstream v2fly `category-ads-all` (raw include index, expanded at build time).")
-        print("- `category-ads-awavenue`: official AWAvenue-Ads-Rule Geosite No.Unwelcome variant (ads + privacy, raw `full:` / bare / `keyword:` types, no conversion).")
-        print("- `category-ads-all` = raw-line union of official + awavenue after case-insensitive dedupe. Its total can differ from the sum above only when identical raw lines collapse; the same domain kept in different rule types/attributes remains as separate entries (suffix match dominates at match time).")
+        print("合并思路：")
+        print("- `category-ads-official`：v2fly 官方 `data/category-ads-all` 原样拉取（保留原生 `@ads` 属性与 `include:` 索引，构建期按官方语义展开），不做改写。")
+        print("- `category-ads-awavenue`：AWAvenue 官方 Geosite `No.Unwelcome`（广告 + 隐私）原样拉取，`full:` / 裸域 / `keyword:` 类型不转换。")
+        print("- `category-ads-all`：两源按原始行并集去重（`sort -u`）；同域不同类型各自保留，匹配时后缀优先。")
+        print("- 类型：`full:` 精确主机；`domain/suffix` 主机 + 子域；`keyword` 子串；`regexp` 正则；`total` = 四列之和。")
     return 0
 
 
